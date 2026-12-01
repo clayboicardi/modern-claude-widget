@@ -50,6 +50,23 @@ Per URI, against `com.anthropic.claude`:
 An emulator has no Claude app, which makes it the place to test the not-installed fallback
 (deep link → Claude launcher → Play Store app → Play Store web page) and widget sizes.
 
+## Releases
+
+Only when Clay asks for one. How v1.1.0 was cut:
+
+1. `main` is green in CI and `versionName` / `versionCode` in `app/build.gradle.kts` are bumped.
+2. Build the debug APK on the Windows laptop (`.\gradlew.bat assembleDebug`) from the commit
+   being tagged. Releases ship the debug build, signed with that machine's
+   `~/.android/debug.keystore` (certificate SHA-256 `296b06ac…a8ef`). An APK signed with any
+   other key will not install over an earlier release, so check with
+   `apksigner verify --print-certs` before uploading. CI's APK is signed with a throwaway key
+   and must not be attached.
+3. `gh release create vX.Y.Z --draft --target <commit>` with the notes and the APK named
+   `modern-claude-widget-X.Y.Z-debug.apk`. A draft creates no tag.
+4. Show Clay the notes; publish only on his go (`gh release edit vX.Y.Z --draft=false --latest`).
+
+A signed, minified release build is proposal 1 in the audit, not something to improvise.
+
 ## Boundaries (permanent)
 
 - Product promises: no `INTERNET` permission, no backend or keys, original icons, the
