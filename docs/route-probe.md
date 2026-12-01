@@ -126,6 +126,21 @@ runs to its last step (`-91` = no activity found; this image has no Play Store a
 API 37.2 emulator, inside Kvaesitso, the same chain stopped one step earlier, at the Play
 Store app.
 
+## The published APKs on the stock launcher, API 37.2 (2026-12-01)
+
+After the release, the two APKs attached to the GitHub releases were downloaded and run on a
+fresh emulator: API 37.2 (`CP41.260831.015`, Play Store image), Pixel launcher, Claude not
+installed.
+
+- Both APKs are signed with the same certificate (`CN=Android Debug`, SHA-256
+  `296b06ac…a8ef`), so 1.1.0 installs over 1.0.0.
+- 1.0.0, widget placed from the picker: a tap goes the old way, `claude://new` (`-91`), then
+  the Play Store app with `BAL_ALLOW_TOKEN`. The Pixel launcher still allows the old path.
+- 1.1.0 installed over it, widget left where it was: Chat, Code and the pill each start
+  `.LaunchActivity` (`BAL_ALLOW_VISIBLE_WINDOW [realCaller]`, result 0), try
+  `claude://claude.ai/new` or `claude://code` (`-91`), and open the Play Store app (result 0).
+- After `am force-stop` of the widget app: one tap restores the widget, the next launches.
+
 ## Decisions
 
 - **Taps start an Activity** (`actionStartActivity<LaunchActivity>`), not a callback. `LaunchActivity` is non-exported, draws nothing, runs the same ordered chain and finishes.
@@ -135,9 +150,10 @@ Store app.
 
 ## Not verified here
 
-- The widget on this phone under the stock Pixel launcher. The stock launcher was checked on an
-  emulator, which has no Claude app, so "stock launcher + real Claude" is the one combination
-  not seen in this probe.
+- The widget on this phone under the stock Pixel launcher. The stock launcher was checked on
+  emulators (API 37.0 and 37.2), which have no Claude app, so "stock launcher + real Claude" is
+  the one combination not seen as a single run. The two halves were each seen: the launcher
+  starting `LaunchActivity`, and `LaunchActivity` landing on the right Claude screen.
 - The pill after a force-stop of Claude (Chat, which uses the same link, was run).
 - The Claude-launcher fallback (deep link fails to resolve but Claude is installed): unit-tested only.
 - The build on the phone is the runtime code of commit `ba22f34`. Two later changes are not on it: a `@SuppressLint` annotation on `LaunchActivity`, and a `catch` that turns an unexpected `startActivity` exception into a failed attempt. Neither changes a successful tap; the branch head with both was run on the API 37.0 emulator (section above).
