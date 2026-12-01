@@ -197,6 +197,30 @@ The third line is Claude forwarding the link to its own main activity.
 
 One tap on **Code** from the widget already on Kvaesitso's widget page: `LaunchActivity` allowed (`BAL_ALLOW_VISIBLE_WINDOW [realCaller]`, result 0), Code session list shown. So the published APK behaves like the build probed in November.
 
+## `NEW_TASK` without `CLEAR_TASK` (probed, not shipped)
+
+Same day, same phone. A debug build whose only functional change is that deep links are sent with `NEW_TASK` (`0x10000000`) instead of `NEW_TASK | CLEAR_TASK` (`0x10008000`) was installed and tapped from the widget in Kvaesitso. The released widget still sends both flags; this build lives on the branch `claude/drop-clear-task`.
+
+| Tap | Claude was showing | Result |
+|---|---|---|
+| **Chat** | Code session list | ✅ new chat composer, keyboard up |
+| **Chat** | nothing (left with Back just before) | ✅ new chat composer, keyboard up |
+| **Code** | new chat | ✅ Code session list |
+| **Code** | Code session list | ✅ Code session list, unchanged |
+| **Ask Claude…** pill | Code session list | ✅ new chat composer, keyboard up |
+| **Chat** | force-stopped | ✅ new chat composer, keyboard up |
+| **Code** | force-stopped | ✅ Code session list |
+
+What the log shows: `LaunchActivity` starts `claude://…` with `flg=0x10000000`; Claude's `SecretLinksInClaudeTask` forwards it to `MainActivity`. When Claude's main activity already exists, that forward returns `result code=3` (delivered to the existing activity) instead of creating a new one; after a force-stop, or after leaving Claude with Back, it returns `0`.
+
+What would change for the user is small:
+
+- Claude's task would no longer be destroyed and rebuilt on every tap. Measured with `am start -W` from the home screen, the same link took 142–197 ms with both flags and 61–100 ms with `NEW_TASK` only (three runs each, started with `am start`, not from the widget).
+- The destination is the same either way. After a Chat tap from the Code list, Back hid the keyboard and a second Back left Claude: the previous screen is **not** kept underneath.
+- Whether an unsent draft survives a tap was not tested (it would mean typing in Claude).
+
+Not testable here: a Claude build from before November 2026, which ignored a link sent without `CLEAR_TASK` and would only come to the front.
+
 ## What this closes, and what it found
 
 - "Stock launcher + real Claude" has now been seen as one run, on the phone.
