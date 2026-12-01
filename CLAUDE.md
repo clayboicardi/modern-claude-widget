@@ -36,8 +36,9 @@ Per URI, against `com.anthropic.claude`:
 
 1. `adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -d <uri> com.anthropic.claude`
 2. Cold: `adb shell am force-stop com.anthropic.claude`, then
-   `adb shell am start -W -a android.intent.action.VIEW -d <uri> -f 0x10008000 com.anthropic.claude`
-   (`0x10008000` = `NEW_TASK | CLEAR_TASK`, the flags the widget uses).
+   `adb shell am start -W -a android.intent.action.VIEW -d <uri> -f 0x10000000 com.anthropic.claude`
+   (`0x10000000` = `NEW_TASK`, the flag the widget uses since v1.1.1; up to v1.1.0 it was
+   `0x10008000`, `NEW_TASK | CLEAR_TASK`).
 3. Look at the screen (`android layout`, `android screen capture`). Resolving is not the same
    as landing on the right screen.
 4. Warm: open a different Claude screen, press Home, fire the URI again, look again.

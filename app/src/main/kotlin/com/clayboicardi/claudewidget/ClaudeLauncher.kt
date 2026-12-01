@@ -31,16 +31,16 @@ object ClaudeLauncher {
 
     private fun launch(context: Context, attempt: LaunchAttempt): Boolean =
         when (attempt) {
-            // NEW_TASK|CLEAR_TASK gives each button the same result every time: Claude starts
-            // on that surface whatever it was showing before. In June 2026 it was also the only
-            // way to make a running Claude follow the link; by November Claude re-navigated
-            // with NEW_TASK alone, but clearing still works and is verified on both app
-            // generations. See docs/route-probe.md.
+            // NEW_TASK only: the link is delivered to Claude's running activity, which navigates
+            // to the surface. Up to v1.1.0 this also sent CLEAR_TASK, because in June 2026 a
+            // running Claude ignored a link without it; that destroyed and rebuilt Claude's task
+            // on every tap. Claude has followed links without it since November 2026.
+            // See docs/route-probe.md (December 2026).
             is LaunchAttempt.ViewUri -> start(
                 context,
                 Intent(Intent.ACTION_VIEW, attempt.uri.toUri())
                     .setPackage(attempt.packageName)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
 
             LaunchAttempt.ClaudeHome -> {

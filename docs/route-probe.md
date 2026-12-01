@@ -4,7 +4,8 @@ Three dated sections. The **June 2026** results come first and are kept as histo
 [November 2026 probe](#november-2026-probe) is the full current one, and the
 [December 2026 check](#december-2026-check) at the end re-ran the widget against a newer
 Claude version and under the stock launcher. Two June results no longer hold: `claude://new`
-stopped opening a chat, and `CLEAR_TASK` is no longer required.
+stopped opening a chat, and `CLEAR_TASK` is no longer required (the widget stopped sending it
+in v1.1.1).
 
 **Device:** Pixel 10 Pro XL (`mustang`), Android **17 / API 37**.
 **Claude app:** `com.anthropic.claude` — versionName **`1.260611.30`**, versionCode **`26061130`** (minSdk 32, targetSdk 36).
@@ -196,6 +197,30 @@ The third line is Claude forwarding the link to its own main activity.
 ## Same build under Kvaesitso
 
 One tap on **Code** from the widget already on Kvaesitso's widget page: `LaunchActivity` allowed (`BAL_ALLOW_VISIBLE_WINDOW [realCaller]`, result 0), Code session list shown. So the published APK behaves like the build probed in November.
+
+## Dropping `CLEAR_TASK` (v1.1.1)
+
+Same day, same phone, a 1.1.1 debug build whose only functional change is that deep links are sent with `NEW_TASK` (`0x10000000`) instead of `NEW_TASK | CLEAR_TASK` (`0x10008000`). Taps were made on the widget in Kvaesitso.
+
+| Tap | Claude was showing | Result |
+|---|---|---|
+| **Chat** | Code session list | ✅ new chat composer, keyboard up |
+| **Chat** | nothing (left with Back just before) | ✅ new chat composer, keyboard up |
+| **Code** | new chat | ✅ Code session list |
+| **Code** | Code session list | ✅ Code session list, unchanged |
+| **Ask Claude…** pill | Code session list | ✅ new chat composer, keyboard up |
+| **Chat** | force-stopped | ✅ new chat composer, keyboard up |
+| **Code** | force-stopped | ✅ Code session list |
+
+What the log shows: `LaunchActivity` starts `claude://…` with `flg=0x10000000`; Claude's `SecretLinksInClaudeTask` forwards it to `MainActivity`. When Claude's main activity already exists, that forward returns `result code=3` (delivered to the existing activity) instead of creating a new one; after a force-stop, or after leaving Claude with Back, it returns `0`.
+
+What changes for the user is smaller than the audit's proposal 10 suggested:
+
+- Claude's task is no longer destroyed and rebuilt on every tap. Measured with `am start -W` from the home screen, the same link took 142–197 ms with the old flags and 61–100 ms with the new one (three runs each, started with `am start`, not from the widget).
+- The destination is the same either way. After a Chat tap from the Code list, Back hid the keyboard and a second Back left Claude: the previous screen is **not** kept underneath.
+- Whether an unsent draft survives a tap was not tested (it would mean typing in Claude).
+
+The cost named in the proposal stands: a Claude build from before November 2026 ignores a link sent this way and only comes to the front. That could not be tested; no such build is at hand.
 
 ## What this closes, and what it found
 

@@ -67,10 +67,16 @@ class ClaudeLauncherTest {
 
     private fun tap(device: FakeDevice, destId: String?): Boolean = ClaudeLauncher.launch(device, destId)
 
-    private val clearTask = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+    // A deep link joins Claude's existing task instead of wiping it: NEW_TASK is required
+    // (the start comes from a different task), CLEAR_TASK must be absent. Until v1.1.0 the
+    // widget sent CLEAR_TASK, which destroyed and rebuilt Claude's task on every tap.
+    private fun assertJoinsClaudesTask(intent: Intent) {
+        assertTrue("NEW_TASK is required", intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertEquals("CLEAR_TASK would rebuild Claude's task", 0, intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    }
 
     @Test
-    fun `chat tap opens a new chat, pinned to Claude, on a cleared task`() {
+    fun `chat tap opens a new chat, pinned to Claude, without clearing its task`() {
         val device = FakeDevice(app, resolves = ::isClaudeLink)
         tap(device, "chat")
 
@@ -79,19 +85,19 @@ class ClaudeLauncherTest {
         assertEquals("claude://claude.ai/new", intent.dataString)
         assertEquals(claude, intent.`package`)
         assertNull("the target stays implicit within Claude's package", intent.component)
-        assertEquals(clearTask, intent.flags and clearTask)
+        assertJoinsClaudesTask(intent)
         assertEquals("stops at the first attempt that starts", 1, device.attempted.size)
     }
 
     @Test
-    fun `code tap opens claude code, pinned to Claude, on a cleared task`() {
+    fun `code tap opens claude code, pinned to Claude, without clearing its task`() {
         val device = FakeDevice(app, resolves = ::isClaudeLink)
         tap(device, "code")
 
         val intent = device.started.single()
         assertEquals("claude://code", intent.dataString)
         assertEquals(claude, intent.`package`)
-        assertEquals(clearTask, intent.flags and clearTask)
+        assertJoinsClaudesTask(intent)
     }
 
     @Test
