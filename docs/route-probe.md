@@ -1,8 +1,10 @@
 # Claude deep-link route probe
 
-Two dated probes. The **June 2026** results come first and are kept as history; the
-[November 2026 probe](#november-2026-probe) below is the current one. Two June results no
-longer hold: `claude://new` stopped opening a chat, and `CLEAR_TASK` is no longer required.
+Three dated sections. The **June 2026** results come first and are kept as history; the
+[November 2026 probe](#november-2026-probe) is the full current one, and the
+[December 2026 check](#december-2026-check) at the end re-ran the widget against a newer
+Claude version and under the stock launcher. Two June results no longer hold: `claude://new`
+stopped opening a chat, and `CLEAR_TASK` is no longer required.
 
 **Device:** Pixel 10 Pro XL (`mustang`), Android **17 / API 37**.
 **Claude app:** `com.anthropic.claude` — versionName **`1.260611.30`**, versionCode **`26061130`** (minSdk 32, targetSdk 36).
@@ -157,3 +159,49 @@ installed.
 - The pill after a force-stop of Claude (Chat, which uses the same link, was run).
 - The Claude-launcher fallback (deep link fails to resolve but Claude is installed): unit-tested only.
 - The build on the phone is the runtime code of commit `ba22f34`. Two later changes are not on it: a `@SuppressLint` annotation on `LaunchActivity`, and a `catch` that turns an unexpected `startActivity` exception into a failed attempt. Neither changes a successful tap; the branch head with both was run on the API 37.0 emulator (section above).
+
+---
+
+# December 2026 check
+
+**Device:** Pixel 10 Pro XL, Android **17 QPR2 / API 37.2**, build `CP4A.261105.040.A1`.
+**Claude app:** `com.anthropic.claude` — versionName **`1.261127.19`** (the November probe ran against `1.261123.19`).
+**Widget:** the published **1.1.0** release APK, installed over the build that was on the phone.
+**Date:** 2026-12-01.
+**Why:** two things were left open in November: the stock Pixel launcher together with the real Claude app, and the pill after a force-stop of Claude.
+
+Kvaesitso stayed the default home app. The Pixel launcher (`com.google.android.apps.nexuslauncher`) was started explicitly, the widget was placed on an empty page of it from its own widget picker, and removed again afterwards. Screens were identified from the accessibility tree and one local screenshot (not kept in the repo).
+
+## Widget taps on the stock Pixel launcher, real Claude app
+
+| Tap | Claude running | Claude force-stopped first |
+|---|---|---|
+| **Code** | ✅ Code session list ("Devices", "Sessions", "New session") | ✅ Code session list |
+| **Chat** | ✅ new chat composer ("Chat with Claude"), keyboard up | not run here (run in November under Kvaesitso) |
+| **Ask Claude…** pill | ✅ new chat composer, keyboard up | ✅ new chat composer, keyboard up |
+
+Every tap logged the same three lines:
+
+```
+START u0 {dat=glance-action:/... cmp=com.clayboicardi.claudewidget/.LaunchActivity (has extras)} …
+  (BAL_ALLOW_VISIBLE_WINDOW [realCaller]) result code=0
+START u0 {act=android.intent.action.VIEW dat=claude://… flg=0x10008000 pkg=com.anthropic.claude
+  cmp=com.anthropic.claude/.deeplink.SecretLinksInClaudeTask} … (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+START u0 {act=android.intent.action.VIEW dat=claude://… flg=0x34000000 pkg=com.anthropic.claude
+  cmp=com.anthropic.claude/.mainactivity.MainActivity} … result code=0
+```
+
+The third line is Claude forwarding the link to its own main activity.
+
+## Same build under Kvaesitso
+
+One tap on **Code** from the widget already on Kvaesitso's widget page: `LaunchActivity` allowed (`BAL_ALLOW_VISIBLE_WINDOW [realCaller]`, result 0), Code session list shown. So the published APK behaves like the build probed in November.
+
+## What this closes, and what it found
+
+- "Stock launcher + real Claude" has now been seen as one run, on the phone.
+- The pill has now been run after a force-stop.
+- Both routes still land correctly on Claude `1.261127.19`.
+- The Pixel launcher on this phone already held two older instances of this widget (bound earlier than the one in Kvaesitso, and not visible on the pages that were looked at). They were left alone.
+
+Still not verified: the Claude-launcher fallback on a device (deep link fails to resolve but Claude is installed), any other launcher, any non-Pixel phone.
